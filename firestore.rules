@@ -1,0 +1,288 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidScore(val) {
+      return (val is int || val is float) && val >= 0 && val <= 100;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'experienceLevel', 'skills', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'professionalRole', 'experienceLevel', 'skills', 'careerInterests', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!data.keys().hasAny(['professionalRole']) || (data.professionalRole is string && data.professionalRole.size() <= 120))
+        && data.experienceLevel in ['fresher', 'beginner', 'intermediate', 'experienced']
+        && isValidStringList(data.skills, 25)
+        && (!data.keys().hasAny(['careerInterests']) || (data.careerInterests is string && data.careerInterests.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(report) {
+      return report is map
+        && report.keys().hasAll(['summary', 'strongestAnswers', 'weakestAnswers', 'improvementAreas', 'recommendations', 'studyTopics'])
+        && report.keys().hasOnly(['summary', 'strongestAnswers', 'weakestAnswers', 'improvementAreas', 'recommendations', 'studyTopics'])
+        && report.summary is string && report.summary.size() >= 1 && report.summary.size() <= 3000
+        && isValidStringList(report.strongestAnswers, 5)
+        && isValidStringList(report.weakestAnswers, 5)
+        && isValidStringList(report.improvementAreas, 10)
+        && isValidStringList(report.recommendations, 10)
+        && isValidStringList(report.studyTopics, 10);
+    }
+
+    function isValidInterview(data, interviewId) {
+      return data.keys().hasAll([
+          'interviewId', 'userId', 'jobRole', 'interviewType', 'experienceLevel',
+          'difficulty', 'questionCount', 'durationMinutes', 'completedQuestions',
+          'overallScore', 'technicalScore', 'communicationScore', 'relevanceScore',
+          'status', 'startedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'interviewId', 'userId', 'jobRole', 'interviewType', 'experienceLevel',
+          'difficulty', 'questionCount', 'durationMinutes', 'completedQuestions',
+          'overallScore', 'technicalScore', 'communicationScore', 'relevanceScore',
+          'status', 'currentQuestion', 'currentQuestionCategory', 'report',
+          'startedAt', 'updatedAt', 'completedAt'
+        ])
+        && isValidId(data.interviewId)
+        && data.interviewId == interviewId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.jobRole is string && data.jobRole.size() >= 1 && data.jobRole.size() <= 120
+        && data.interviewType in ['technical', 'hr', 'mixed']
+        && data.experienceLevel in ['fresher', 'beginner', 'intermediate', 'experienced']
+        && data.difficulty in ['easy', 'medium', 'hard']
+        && data.questionCount in [5, 10, 15]
+        && data.durationMinutes in [10, 20, 30]
+        && data.completedQuestions is int && data.completedQuestions >= 0 && data.completedQuestions <= data.questionCount
+        && isValidScore(data.overallScore)
+        && isValidScore(data.technicalScore)
+        && isValidScore(data.communicationScore)
+        && isValidScore(data.relevanceScore)
+        && data.status in ['in_progress', 'completed', 'abandoned']
+        && (!data.keys().hasAny(['currentQuestion']) || (data.currentQuestion is string && data.currentQuestion.size() <= 2000))
+        && (!data.keys().hasAny(['currentQuestionCategory']) || (data.currentQuestionCategory is string && data.currentQuestionCategory.size() <= 80))
+        && (!data.keys().hasAny(['report']) || isValidReport(data.report))
+        && data.startedAt is timestamp
+        && data.updatedAt is timestamp
+        && (!data.keys().hasAny(['completedAt']) || data.completedAt is timestamp);
+    }
+
+    function isValidInterviewResponse(data, interviewId, responseId) {
+      return data.keys().hasAll([
+          'responseId', 'interviewId', 'userId', 'questionNumber', 'question', 'answer',
+          'questionCategory', 'inputMode', 'score', 'relevanceScore', 'technicalScore',
+          'clarityScore', 'communicationScore', 'strengths', 'improvements',
+          'missingPoints', 'suggestedAnswer', 'practicalAdvice', 'submittedAt'
+        ])
+        && data.keys().hasOnly([
+          'responseId', 'interviewId', 'userId', 'questionNumber', 'question', 'answer',
+          'questionCategory', 'inputMode', 'score', 'relevanceScore', 'technicalScore',
+          'clarityScore', 'communicationScore', 'strengths', 'improvements',
+          'missingPoints', 'suggestedAnswer', 'practicalAdvice', 'submittedAt'
+        ])
+        && isValidId(data.responseId)
+        && data.responseId == responseId
+        && isValidId(data.interviewId)
+        && data.interviewId == interviewId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.questionNumber is int && data.questionNumber >= 1 && data.questionNumber <= 15
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 2000
+        && data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 8000
+        && data.questionCategory is string && data.questionCategory.size() >= 1 && data.questionCategory.size() <= 80
+        && data.inputMode in ['text', 'voice']
+        && isValidScore(data.score)
+        && isValidScore(data.relevanceScore)
+        && isValidScore(data.technicalScore)
+        && isValidScore(data.clarityScore)
+        && isValidScore(data.communicationScore)
+        && isValidStringList(data.strengths, 10)
+        && isValidStringList(data.improvements, 10)
+        && isValidStringList(data.missingPoints, 10)
+        && data.suggestedAnswer is string && data.suggestedAnswer.size() >= 1 && data.suggestedAnswer.size() <= 5000
+        && data.practicalAdvice is string && data.practicalAdvice.size() >= 1 && data.practicalAdvice.size() <= 2000
+        && data.submittedAt is timestamp;
+    }
+
+    function isValidImprovementPlan(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'basedOnInterviewCount', 'strongSkills', 'weakSkills',
+          'frequentlyMissedConcepts', 'recommendedTechnicalTopics',
+          'communicationSuggestions', 'recommendedPracticeQuestions',
+          'nextPreparationPriorities', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'basedOnInterviewCount', 'strongSkills', 'weakSkills',
+          'frequentlyMissedConcepts', 'recommendedTechnicalTopics',
+          'communicationSuggestions', 'recommendedPracticeQuestions',
+          'nextPreparationPriorities', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.basedOnInterviewCount is int && data.basedOnInterviewCount >= 0 && data.basedOnInterviewCount <= 10000
+        && isValidStringList(data.strongSkills, 15)
+        && isValidStringList(data.weakSkills, 15)
+        && isValidStringList(data.frequentlyMissedConcepts, 15)
+        && isValidStringList(data.recommendedTechnicalTopics, 15)
+        && isValidStringList(data.communicationSuggestions, 15)
+        && isValidStringList(data.recommendedPracticeQuestions, 15)
+        && isValidStringList(data.nextPreparationPriorities, 15)
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'professionalRole', 'experienceLevel', 'skills', 'careerInterests', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- Collection: interviews ---
+    match /interviews/{interviewId} {
+      allow get: if isValidId(interviewId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(interviewId)
+        && isSignedIn()
+        && isValidInterview(incoming(), interviewId)
+        && incoming().status == 'in_progress'
+        && incoming().completedQuestions == 0
+        && incoming().startedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(interviewId)
+        && isSignedIn()
+        && isValidInterview(incoming(), interviewId)
+        && existing().userId == request.auth.uid
+        && existing().status == 'in_progress'
+        && incoming().interviewId == existing().interviewId
+        && incoming().userId == existing().userId
+        && incoming().jobRole == existing().jobRole
+        && incoming().interviewType == existing().interviewType
+        && incoming().experienceLevel == existing().experienceLevel
+        && incoming().difficulty == existing().difficulty
+        && incoming().questionCount == existing().questionCount
+        && incoming().durationMinutes == existing().durationMinutes
+        && incoming().startedAt == existing().startedAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Advance question / score progress while in_progress
+          (
+            incoming().status == 'in_progress'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'completedQuestions', 'overallScore', 'technicalScore', 'communicationScore',
+              'relevanceScore', 'currentQuestion', 'currentQuestionCategory', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Complete or abandon interview with final report
+          (
+            incoming().status in ['completed', 'abandoned']
+            && incoming().completedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'completedQuestions', 'overallScore', 'technicalScore', 'communicationScore',
+              'relevanceScore', 'status', 'currentQuestion', 'currentQuestionCategory',
+              'report', 'completedAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(interviewId) && isSignedIn() && existing().userId == request.auth.uid;
+
+      // --- Subcollection: responses ---
+      match /responses/{responseId} {
+        allow get: if isValidId(interviewId)
+          && isValidId(responseId)
+          && isSignedIn()
+          && existing().userId == request.auth.uid
+          && get(/databases/$(database)/documents/interviews/$(interviewId)).data.userId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(interviewId)
+          && isValidId(responseId)
+          && isSignedIn()
+          && isValidInterviewResponse(incoming(), interviewId, responseId)
+          && incoming().submittedAt == request.time
+          && exists(/databases/$(database)/documents/interviews/$(interviewId))
+          && get(/databases/$(database)/documents/interviews/$(interviewId)).data.userId == request.auth.uid
+          && get(/databases/$(database)/documents/interviews/$(interviewId)).data.status == 'in_progress';
+        allow update: if false;
+        allow delete: if isValidId(interviewId)
+          && isValidId(responseId)
+          && isSignedIn()
+          && existing().userId == request.auth.uid
+          && get(/databases/$(database)/documents/interviews/$(interviewId)).data.userId == request.auth.uid;
+      }
+    }
+
+    // --- Collection: improvementPlans ---
+    match /improvementPlans/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidImprovementPlan(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidImprovementPlan(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'basedOnInterviewCount', 'strongSkills', 'weakSkills',
+          'frequentlyMissedConcepts', 'recommendedTechnicalTopics',
+          'communicationSuggestions', 'recommendedPracticeQuestions',
+          'nextPreparationPriorities', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}

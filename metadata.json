@@ -1,0 +1,6 @@
+{
+  "name": "InterviewGenius AI",
+  "description": "AI-powered interview preparation platform with adaptive mock interviews, voice interaction, structured evaluation, analytics, and personalized improvement plans.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

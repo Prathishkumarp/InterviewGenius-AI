@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and career preparation preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "professionalRole": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["fresher", "beginner", "intermediate", "experienced"]
+        },
+        "skills": {
+          "type": "array",
+          "description": "Bounded list of up to 25 technical or domain skills."
+        },
+        "careerInterests": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "experienceLevel", "skills", "createdAt", "updatedAt"]
+    },
+    "Interview": {
+      "title": "Interview",
+      "description": "A configured mock interview session and its final evaluation report.",
+      "type": "object",
+      "properties": {
+        "interviewId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "interviewType": {
+          "type": "string",
+          "enum": ["technical", "hr", "mixed"]
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["fresher", "beginner", "intermediate", "experienced"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard"]
+        },
+        "questionCount": {
+          "type": "integer"
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "completedQuestions": {
+          "type": "integer"
+        },
+        "overallScore": {
+          "type": "number"
+        },
+        "technicalScore": {
+          "type": "number"
+        },
+        "communicationScore": {
+          "type": "number"
+        },
+        "relevanceScore": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed", "abandoned"]
+        },
+        "currentQuestion": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "currentQuestionCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "report": {
+          "type": "object",
+          "description": "Structured final interview report generated on completion."
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "interviewId",
+        "userId",
+        "jobRole",
+        "interviewType",
+        "experienceLevel",
+        "difficulty",
+        "questionCount",
+        "durationMinutes",
+        "completedQuestions",
+        "overallScore",
+        "technicalScore",
+        "communicationScore",
+        "relevanceScore",
+        "status",
+        "startedAt",
+        "updatedAt"
+      ]
+    },
+    "InterviewResponse": {
+      "title": "InterviewResponse",
+      "description": "An individual question, user answer, and structured AI evaluation within an interview.",
+      "type": "object",
+      "properties": {
+        "responseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "interviewId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionNumber": {
+          "type": "integer"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "questionCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "inputMode": {
+          "type": "string",
+          "enum": ["text", "voice"]
+        },
+        "score": {
+          "type": "number"
+        },
+        "relevanceScore": {
+          "type": "number"
+        },
+        "technicalScore": {
+          "type": "number"
+        },
+        "clarityScore": {
+          "type": "number"
+        },
+        "communicationScore": {
+          "type": "number"
+        },
+        "strengths": {
+          "type": "array"
+        },
+        "improvements": {
+          "type": "array"
+        },
+        "missingPoints": {
+          "type": "array"
+        },
+        "suggestedAnswer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "practicalAdvice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "responseId",
+        "interviewId",
+        "userId",
+        "questionNumber",
+        "question",
+        "answer",
+        "questionCategory",
+        "inputMode",
+        "score",
+        "relevanceScore",
+        "technicalScore",
+        "clarityScore",
+        "communicationScore",
+        "strengths",
+        "improvements",
+        "missingPoints",
+        "suggestedAnswer",
+        "practicalAdvice",
+        "submittedAt"
+      ]
+    },
+    "ImprovementPlan": {
+      "title": "ImprovementPlan",
+      "description": "Personalized improvement plan derived from a user's actual interview evaluation history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "basedOnInterviewCount": {
+          "type": "integer"
+        },
+        "strongSkills": {
+          "type": "array"
+        },
+        "weakSkills": {
+          "type": "array"
+        },
+        "frequentlyMissedConcepts": {
+          "type": "array"
+        },
+        "recommendedTechnicalTopics": {
+          "type": "array"
+        },
+        "communicationSuggestions": {
+          "type": "array"
+        },
+        "recommendedPracticeQuestions": {
+          "type": "array"
+        },
+        "nextPreparationPriorities": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "basedOnInterviewCount",
+        "strongSkills",
+        "weakSkills",
+        "frequentlyMissedConcepts",
+        "recommendedTechnicalTopics",
+        "communicationSuggestions",
+        "recommendedPracticeQuestions",
+        "nextPreparationPriorities",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated strictly to the owning user."
+    },
+    "/interviews/{interviewId}": {
+      "schema": { "$ref": "#/entities/Interview" },
+      "description": "Mock interview sessions owned by a single user."
+    },
+    "/interviews/{interviewId}/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/InterviewResponse" },
+      "description": "Question/answer evaluations belonging to a parent interview session."
+    },
+    "/improvementPlans/{userId}": {
+      "schema": { "$ref": "#/entities/ImprovementPlan" },
+      "description": "Latest AI-generated personalized improvement plan per user."
+    }
+  }
+}
